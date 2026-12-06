@@ -1,7 +1,7 @@
-import type { RegistroProgramaRequest, UpdateProgramaRequest } from '../dto';
-import { toProgramaResponse } from '../mappers';
-import { programaRepository } from '../repositories/catalog.repository';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { RegistroProgramaRequest, UpdateProgramaRequest } from '../dto/index.js';
+import { toProgramaResponse } from '../mappers/index.js';
+import { programaRepository } from '../repositories/catalog.repository.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 export const programaService = {
   async registrarPrograma(request: RegistroProgramaRequest) {

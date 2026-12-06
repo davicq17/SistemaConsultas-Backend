@@ -1,8 +1,8 @@
 import { createMiddleware } from 'hono/factory';
-import { verificarToken } from '../config/jwt';
-import { usuarioRepository } from '../repositories/usuario.repository';
-import type { AppEnv } from '../types/context';
-import { UnauthorizedError } from '../utils/http-error';
+import { verificarToken } from '../config/jwt.js';
+import { usuarioRepository } from '../repositories/usuario.repository.js';
+import type { AppEnv } from '../types/context.js';
+import { UnauthorizedError } from '../utils/http-error.js';
 
 export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   const header = c.req.header('Authorization');

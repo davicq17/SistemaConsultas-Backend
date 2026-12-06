@@ -1,15 +1,15 @@
-import type { UsuarioRow } from '../db/schema';
+import type { UsuarioRow } from '../db/schema.js';
 import {
   toNotificacionResponse,
   type ComentarioExpandido,
   type SolicitudExpandida,
-} from '../mappers';
-import { notificacionRepository } from '../repositories/notificacion.repository';
-import { usuarioRepository } from '../repositories/usuario.repository';
-import type { EstadoSolicitud, TipoNotificacion } from '../types/enums';
-import { nowTimestamp, toLocalTimeString } from '../utils/date';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
-import { emailService } from './email.service';
+} from '../mappers/index.js';
+import { notificacionRepository } from '../repositories/notificacion.repository.js';
+import { usuarioRepository } from '../repositories/usuario.repository.js';
+import type { EstadoSolicitud, TipoNotificacion } from '../types/enums.js';
+import { nowTimestamp, toLocalTimeString } from '../utils/date.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
+import { emailService } from './email.service.js';
 
 async function registrarNotificacion(params: {
   remitenteId: number;

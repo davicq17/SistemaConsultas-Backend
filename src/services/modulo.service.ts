@@ -1,7 +1,7 @@
-import type { RegistroModuloRequest, UpdateModuloRequest } from '../dto';
-import { toModuloResponse } from '../mappers';
-import { moduloRepository } from '../repositories/catalog.repository';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { RegistroModuloRequest, UpdateModuloRequest } from '../dto/index.js';
+import { toModuloResponse } from '../mappers/index.js';
+import { moduloRepository } from '../repositories/catalog.repository.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 export const moduloService = {
   async registrar(request: RegistroModuloRequest) {

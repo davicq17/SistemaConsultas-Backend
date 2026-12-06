@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
-import { db } from '../db';
-import { comentarios, solicitudesConsultas, usuarios } from '../db/schema';
+import { db } from '../db/index.js';
+import { comentarios, solicitudesConsultas, usuarios } from '../db/schema.js';
 
 function baseQuery() {
   return db

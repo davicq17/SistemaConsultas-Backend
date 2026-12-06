@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
-import type { RegistroComentarioRequest, UpdateComentarioRequest } from '../dto';
-import { registroComentarioSchema, updateComentarioSchema } from '../dto';
-import { authMiddleware } from '../middleware/auth';
-import { validate } from '../middleware/validate';
-import { comentarioService } from '../services/comentario.service';
-import type { AppEnv } from '../types/context';
-import { parseId } from '../utils/http-error';
+import type { RegistroComentarioRequest, UpdateComentarioRequest } from '../dto/index.js';
+import { registroComentarioSchema, updateComentarioSchema } from '../dto/index.js';
+import { authMiddleware } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { comentarioService } from '../services/comentario.service.js';
+import type { AppEnv } from '../types/context.js';
+import { parseId } from '../utils/http-error.js';
 
 export const comentarioController = new Hono<AppEnv>();
 

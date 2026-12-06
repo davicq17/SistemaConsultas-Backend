@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
-import { db } from '../db';
-import { programasAcademicos, usuarios } from '../db/schema';
+import { db } from '../db/index.js';
+import { programasAcademicos, usuarios } from '../db/schema.js';
 
 export const usuarioRepository = {
   async findByCorreoActivo(correo: string) {

@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
-import { BadRequestError } from '../utils/http-error';
+import { BadRequestError } from '../utils/http-error.js';
 
 type Target = 'json' | 'query' | 'param' | 'header' | 'cookie';
 

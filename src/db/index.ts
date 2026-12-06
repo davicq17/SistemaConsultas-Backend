@@ -1,9 +1,13 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
-import { env } from '../config/env';
-import * as schema from './schema';
+import { Pool } from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { env } from '../config/env.js';
+import * as schema from './schema.js';
 
-const sql = neon(env.DATABASE_URL);
+export const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  max: env.PG_POOL_MAX,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+});
 
-export const db = drizzle(sql, { schema });
-export { sql };
+export const db = drizzle(pool, { schema });

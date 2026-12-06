@@ -1,7 +1,7 @@
-import type { RegistroBloqueRequest, UpdateBloqueRequest } from '../dto';
-import { toBloqueResponse } from '../mappers';
-import { bloqueRepository, sedeRepository } from '../repositories/catalog.repository';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { RegistroBloqueRequest, UpdateBloqueRequest } from '../dto/index.js';
+import { toBloqueResponse } from '../mappers/index.js';
+import { bloqueRepository, sedeRepository } from '../repositories/catalog.repository.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 export const bloqueService = {
   async registrarBloque(request: RegistroBloqueRequest) {

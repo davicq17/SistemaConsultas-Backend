@@ -1,7 +1,7 @@
-import type { RegistroSedeRequest, UpdateSedeRequest } from '../dto';
-import { toSedeResponse } from '../mappers';
-import { sedeRepository } from '../repositories/catalog.repository';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { RegistroSedeRequest, UpdateSedeRequest } from '../dto/index.js';
+import { toSedeResponse } from '../mappers/index.js';
+import { sedeRepository } from '../repositories/catalog.repository.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 export const sedeService = {
   async registrarSede(request: RegistroSedeRequest) {

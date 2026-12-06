@@ -9,8 +9,8 @@ import type {
   SedeRow,
   SolicitudRow,
   UsuarioRow,
-} from '../db/schema';
-import { toIsoDateTime } from '../utils/date';
+} from '../db/schema.js';
+import { toIsoDateTime } from '../utils/date.js';
 
 export type SolicitudExpandida = {
   solicitud: SolicitudRow;

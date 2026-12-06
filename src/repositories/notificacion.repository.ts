@@ -1,8 +1,8 @@
 import { and, count, desc, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { db } from '../db';
-import { notificaciones, solicitudesConsultas, usuarios } from '../db/schema';
-import type { TipoNotificacion } from '../types/enums';
+import { db } from '../db/index.js';
+import { notificaciones, solicitudesConsultas, usuarios } from '../db/schema.js';
+import type { TipoNotificacion } from '../types/enums.js';
 
 const remitente = alias(usuarios, 'remitente');
 const destinatario = alias(usuarios, 'destinatario');

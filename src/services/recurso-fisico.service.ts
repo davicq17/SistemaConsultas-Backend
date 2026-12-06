@@ -1,7 +1,7 @@
-import type { RegistroRecursoFisicoRequest, UpdateRecursoFisicoRequest } from '../dto';
-import { toRecursoFisicoResponse } from '../mappers';
-import { bloqueRepository, recursoFisicoRepository } from '../repositories/catalog.repository';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { RegistroRecursoFisicoRequest, UpdateRecursoFisicoRequest } from '../dto/index.js';
+import { toRecursoFisicoResponse } from '../mappers/index.js';
+import { bloqueRepository, recursoFisicoRepository } from '../repositories/catalog.repository.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 export const recursoFisicoService = {
   async registrarRecursoFisico(request: RegistroRecursoFisicoRequest) {

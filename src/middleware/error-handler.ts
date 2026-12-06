@@ -1,8 +1,9 @@
 import type { ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import type { AppEnv } from '../types/context';
-import { HttpError } from '../utils/http-error';
-import { nowIsoLocal } from '../utils/date';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import type { AppEnv } from '../types/context.js';
+import { HttpError } from '../utils/http-error.js';
+import { nowIsoLocal } from '../utils/date.js';
 
 const STATUS_TEXT: Record<number, string> = {
   400: 'Bad Request',
@@ -24,7 +25,7 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
         message: err.message,
         errors: err.errors ?? null,
       },
-      err.status as 400,
+      err.status as ContentfulStatusCode,
     );
   }
 

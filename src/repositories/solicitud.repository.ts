@@ -1,13 +1,13 @@
 import { desc, eq, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { db } from '../db';
+import { db } from '../db/index.js';
 import {
   modulos,
   programasAcademicos,
   recursosFisicos,
   solicitudesConsultas,
   usuarios,
-} from '../db/schema';
+} from '../db/schema.js';
 
 const estudiante = alias(usuarios, 'estudiante');
 const docente = alias(usuarios, 'docente');

@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import { authMiddleware } from '../middleware/auth';
-import { notificacionService } from '../services/notificacion.service';
-import type { AppEnv } from '../types/context';
-import { parseId } from '../utils/http-error';
+import { authMiddleware } from '../middleware/auth.js';
+import { notificacionService } from '../services/notificacion.service.js';
+import type { AppEnv } from '../types/context.js';
+import { parseId } from '../utils/http-error.js';
 
 export const notificacionController = new Hono<AppEnv>();
 

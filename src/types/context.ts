@@ -1,4 +1,4 @@
-import type { usuarios } from '../db/schema';
+import type { usuarios } from '../db/schema.js';
 
 export type Usuario = typeof usuarios.$inferSelect;
 

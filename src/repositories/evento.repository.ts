@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
-import { db } from '../db';
-import { eventosSolicitud, usuarios } from '../db/schema';
+import { db } from '../db/index.js';
+import { eventosSolicitud, usuarios } from '../db/schema.js';
 
 function baseQuery() {
   return db

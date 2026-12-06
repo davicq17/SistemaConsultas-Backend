@@ -1,10 +1,10 @@
-import type { UsuarioRow } from '../db/schema';
-import { toEventoResponse, type SolicitudExpandida } from '../mappers';
-import { eventoRepository } from '../repositories/evento.repository';
-import { solicitudRepository } from '../repositories/solicitud.repository';
-import type { EstadoSolicitud, TipoEvento } from '../types/enums';
-import { nowTimestamp, toLocalTimeString } from '../utils/date';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
+import type { UsuarioRow } from '../db/schema.js';
+import { toEventoResponse, type SolicitudExpandida } from '../mappers/index.js';
+import { eventoRepository } from '../repositories/evento.repository.js';
+import { solicitudRepository } from '../repositories/solicitud.repository.js';
+import type { EstadoSolicitud, TipoEvento } from '../types/enums.js';
+import { nowTimestamp, toLocalTimeString } from '../utils/date.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
 
 async function registrarEvento(
   solicitudId: number,
@@ -19,6 +19,20 @@ async function registrarEvento(
     descripcion,
     fechaEvento: nowTimestamp(),
   });
+}
+
+async function obtenerSolicitud(solicitudId: number): Promise<SolicitudExpandida> {
+  const solicitud = await solicitudRepository.findById(solicitudId);
+  if (!solicitud) {
+    throw new NotFoundError('Solicitud no encontrada.');
+  }
+  return solicitud;
+}
+
+function validarParticipante(solicitud: SolicitudExpandida, usuario: UsuarioRow): void {
+  if (usuario.id !== solicitud.solicitud.estudianteId && usuario.id !== solicitud.solicitud.docenteId) {
+    throw new BadRequestError('El usuario no pertenece a esta solicitud.');
+  }
 }
 
 function obtenerTipoEvento(estado: EstadoSolicitud): TipoEvento {
@@ -110,11 +124,9 @@ export const eventoService = {
     );
   },
 
-  async listarEventos(id: number) {
-    const solicitud = await solicitudRepository.findById(id);
-    if (!solicitud) {
-      throw new NotFoundError('Solicitud no encontrada.');
-    }
+  async listarEventos(id: number, usuario: UsuarioRow) {
+    const solicitud = await obtenerSolicitud(id);
+    validarParticipante(solicitud, usuario);
     const eventos = await eventoRepository.findAllBySolicitudOrderByFechaEventoDesc(id);
     return eventos.map(toEventoResponse);
   },

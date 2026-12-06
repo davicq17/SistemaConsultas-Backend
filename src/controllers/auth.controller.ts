@@ -2,26 +2,21 @@ import { Hono } from 'hono';
 import type {
   ForgotPasswordRequest,
   LoginRequest,
-  RegistroUsuarioRequest,
+  RegistroPublicoRequest,
   ResetPasswordRequest,
-} from '../dto';
-import {
-  forgotPasswordSchema,
-  loginSchema,
-  registroUsuarioSchema,
-  resetPasswordSchema,
-} from '../dto';
-import { validate } from '../middleware/validate';
-import { authService } from '../services/auth.service';
-import type { AppEnv } from '../types/context';
+} from '../dto/index.js';
+import { forgotPasswordSchema, loginSchema, registroPublicoSchema, resetPasswordSchema } from '../dto/index.js';
+import { validate } from '../middleware/validate.js';
+import { authService } from '../services/auth.service.js';
+import type { AppEnv } from '../types/context.js';
 
 export const authController = new Hono<AppEnv>();
 
 authController.post(
   '/register',
-  validate('json', registroUsuarioSchema),
+  validate('json', registroPublicoSchema),
   async (c) => {
-    const body = c.req.valid('json') as RegistroUsuarioRequest;
+    const body = c.req.valid('json') as RegistroPublicoRequest;
     await authService.registrar(body);
     return c.text('Usuario registrado correctamente.', 201);
   },

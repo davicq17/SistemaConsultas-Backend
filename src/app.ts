@@ -1,18 +1,18 @@
 import { Hono } from 'hono';
-import { corsMiddleware } from './config/cors';
-import { authController } from './controllers/auth.controller';
-import { bloqueController } from './controllers/bloque.controller';
-import { comentarioController } from './controllers/comentario.controller';
-import { moduloController } from './controllers/modulo.controller';
-import { notificacionController } from './controllers/notificacion.controller';
-import { programaController } from './controllers/programa.controller';
-import { recursoFisicoController } from './controllers/recurso-fisico.controller';
-import { sedeController } from './controllers/sede.controller';
-import { solicitudController } from './controllers/solicitud.controller';
-import { usuarioController } from './controllers/usuario.controller';
-import { errorHandler } from './middleware/error-handler';
-import type { AppEnv } from './types/context';
-import { nowIsoLocal } from './utils/date';
+import { corsMiddleware } from './config/cors.js';
+import { authController } from './controllers/auth.controller.js';
+import { bloqueController } from './controllers/bloque.controller.js';
+import { comentarioController } from './controllers/comentario.controller.js';
+import { moduloController } from './controllers/modulo.controller.js';
+import { notificacionController } from './controllers/notificacion.controller.js';
+import { programaController } from './controllers/programa.controller.js';
+import { recursoFisicoController } from './controllers/recurso-fisico.controller.js';
+import { sedeController } from './controllers/sede.controller.js';
+import { solicitudController } from './controllers/solicitud.controller.js';
+import { usuarioController } from './controllers/usuario.controller.js';
+import { errorHandler } from './middleware/error-handler.js';
+import type { AppEnv } from './types/context.js';
+import { nowIsoLocal } from './utils/date.js';
 
 const app = new Hono<AppEnv>();
 

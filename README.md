@@ -1,17 +1,17 @@
 # Sistema de Gestión de Consultas Académicas — Backend (Hono + TypeScript)
 
-Reescritura del backend original en **Kotlin + Spring Boot** usando **TypeScript**, **Hono**, **PostgreSQL (Neon)** y **Drizzle ORM**. Mantiene las mismas URLs, métodos HTTP, códigos de estado, reglas de negocio y estructura JSON de respuesta del proyecto original.
+Reescritura del backend original en **Kotlin + Spring Boot** usando **TypeScript**, **Hono**, **PostgreSQL** y **Drizzle ORM**. Mantiene las mismas URLs, métodos HTTP, códigos de estado, reglas de negocio y estructura JSON de respuesta del proyecto original.
 
-- Runtime Node.js con `@hono/node-server`.
-- La app Hono (`src/app.ts`) es exportable y compatible con Cloudflare Workers (sin dependencias de APIs exclusivas de Node en la capa HTTP).
-- Acceso a datos con `drizzle-orm/neon-http` y `@neondatabase/serverless`.
+- Runtime Node.js con `@hono/node-server` para desarrollo local (`src/node.ts`) y export default de la app Hono (`src/index.ts`) para despliegues serverless (por ejemplo Vercel).
+- Acceso a datos con el driver genérico `pg` (`Pool`) y `drizzle-orm/node-postgres`. Funciona con cualquier PostgreSQL (Neon, Supabase o local).
+- Sin dependencias de APIs exclusivas de un proveedor en la capa HTTP; el `AppEnv` de Hono es el contrato.
 
 ---
 
 ## 1. Requisitos
 
 - Node.js 20 o superior (probado con Node 24).
-- Una base de datos PostgreSQL en [Neon](https://neon.tech) (el driver `neon-http` requiere Neon).
+- Una base de datos PostgreSQL (por ejemplo [Neon](https://neon.tech), Supabase o un PostgreSQL autoalojado). El driver usado es el genérico `pg`, por lo que la cadena de conexión puede apuntar a cualquier PostgreSQL.
 
 ---
 
@@ -34,17 +34,18 @@ cp .env.example .env
 
 | Variable | Descripción |
 |---|---|
-| `PORT` | Puerto HTTP del servidor (por defecto `8080`). |
-| `DATABASE_URL` | Cadena de conexión de Neon (`postgresql://...?sslmode=require`). |
+| `PORT` | Puerto HTTP del servidor (por defecto `8080`). Solo para desarrollo local. |
+| `DATABASE_URL` | Cadena de conexión de PostgreSQL (`postgresql://usuario:password@host:5432/dbname?sslmode=require`). |
+| `PG_POOL_MAX` | Conexiones máximas del pool de PostgreSQL por instancia (por defecto `5`). |
 | `JWT_SECRET` | Secreto para firmar los JWT. Usa una cadena larga y aleatoria. |
 | `JWT_EXPIRATION_MINUTES` | Vigencia del token en minutos (por defecto `30`). |
 | `CORS_ORIGIN` | Origen permitido (`*` replica el comportamiento original). |
 
 ---
 
-## 4. Crear las tablas en Neon
+## 4. Crear las tablas en PostgreSQL
 
-1. Crea un proyecto/base de datos en Neon y copia su **Connection String** en `DATABASE_URL`.
+1. Crea un proyecto/base de datos en PostgreSQL (por ejemplo Neon) y copia su **Connection String** en `DATABASE_URL`.
 2. Genera el SQL de migración a partir del esquema Drizzle:
 
    ```bash
@@ -53,7 +54,7 @@ cp .env.example .env
 
    Esto crea los archivos en `drizzle/`.
 
-3. Aplica la migración a Neon:
+3. Aplica la migración a la base de datos:
 
    ```bash
    npm run db:migrate
@@ -71,6 +72,14 @@ cp .env.example .env
    npm run db:studio
    ```
 
+5. (Opcional) Crea el usuario administrador inicial:
+
+   ```bash
+   npm run db:seed
+   ```
+
+   El seed crea el administrador (`admin@test.com` / `Admin1234`) si no existe. Cambiar las credenciales antes de cualquier despliegue real.
+
 ---
 
 ## 5. Levantar el servidor
@@ -86,6 +95,8 @@ Producción / ejecución simple:
 ```bash
 npm start
 ```
+
+La app se expone desde `src/node.ts` (con `@hono/node-server`) para desarrollo local. Para despliegues serverless (por ejemplo Vercel) se exporta la misma app desde `src/index.ts` (`export { default } from './app'`).
 
 Verificación de tipos:
 
@@ -103,18 +114,19 @@ La API queda disponible en `http://localhost:8080`.
 sistemaconsultas-hono/
 ├── drizzle/                 # Migraciones SQL generadas por Drizzle Kit
 ├── src/
-│   ├── app.ts               # App Hono (exportable para Workers)
-│   ├── index.ts             # Arranque con @hono/node-server
+│   ├── app.ts               # App Hono (exportable para serverless y Workers)
+│   ├── index.ts             # Entrypoint para despliegues serverless (export default app)
+│   ├── node.ts              # Arranque con @hono/node-server (desarrollo local)
 │   ├── config/              # env, CORS, JWT, BCrypt
 │   ├── controllers/         # Rutas y endpoints
-│   ├── db/                  # Conexión Neon y esquema Drizzle
-│   ├── dto/                 # Esquemas Zod (validación)
+│   ├── db/                  # Conexion PostgreSQL (pg Pool) y esquema Drizzle
+│   ├── dto/                 # Esquemas Zod (validacion)
 │   ├── mappers/             # Entidad -> respuesta JSON
-│   ├── middleware/          # auth, manejo global de errores, validación
+│   ├── middleware/          # auth, roles, manejo global de errores, validacion
 │   ├── repositories/        # Acceso a datos con Drizzle
 │   ├── services/            # Reglas de negocio
 │   ├── types/               # Enums y tipos de contexto
-│   └── utils/               # Fechas, generador de número de consulta, errores
+│   └── utils/               # Fechas, generador de numero de consulta, errores
 ├── drizzle.config.ts
 ├── .env.example
 └── package.json
@@ -128,35 +140,53 @@ sistemaconsultas-hono/
 
 | Método | Ruta | Código | Descripción |
 |---|---|---|---|
-| POST | `/auth/register` | 201 | Registra un usuario. |
+| POST | `/auth/register` | 201 | Registra un usuario **público** con rol `ESTUDIANTE`. No acepta rol arbitrario. |
 | POST | `/auth/login` | 200 | Autentica y devuelve JWT. |
 | POST | `/auth/forgot-password` | 200 | Genera token de recuperación. |
 | POST | `/auth/reset-password` | 200 | Restablece la contraseña. |
 
+### Usuarios (`/usuarios`)
+
+| Método | Ruta | Código | Descripción |
+|---|---|---|---|
+| POST | `/usuarios` | 201 | Crea un usuario con el rol indicado (solo `ADMINISTRADOR`). |
+| GET | `/usuarios` | 200 | Lista usuarios activos con su programa. El `ADMINISTRADOR` recibe todos; el resto de usuarios autenticados recibe solo los docentes (para la disponibilidad). |
+| GET | `/usuarios/{id}` | 200 | Obtiene un usuario. El `ADMINISTRADOR` accede a cualquier usuario; un usuario autenticado accede al propio. |
+| PUT | `/usuarios/{id}` | 200 | Actualiza usuario (solo `ADMINISTRADOR`). |
+| DELETE | `/usuarios/{id}` | 204 | Desactiva usuario (solo `ADMINISTRADOR`). |
+
 ### Recursos
 
-| Módulo | Endpoints |
+| Modulo | Endpoints |
 |---|---|
-| Usuarios | `GET /usuarios`, `GET /usuarios/{id}`, `PUT /usuarios/{id}`, `DELETE /usuarios/{id}` |
-| Programas | `GET /programas` (público), `GET /programas/{id}`, `POST /programas`, `PUT /programas/{id}`, `DELETE /programas/{id}` |
-| Módulos | `GET /modulos`, `GET /modulos/{id}`, `POST /modulos`, `PUT /modulos/{id}`, `DELETE /modulos/{id}` |
+| Programas | `GET /programas` (publico), `GET /programas/{id}`, `POST /programas`, `PUT /programas/{id}`, `DELETE /programas/{id}` |
+| Modulos | `GET /modulos`, `GET /modulos/{id}`, `POST /modulos`, `PUT /modulos/{id}`, `DELETE /modulos/{id}` |
 | Sedes | `GET /sedes`, `GET /sedes/{id}`, `POST /sedes`, `PUT /sedes/{id}`, `DELETE /sedes/{id}` |
 | Bloques | `GET /bloques`, `GET /bloques/{id}`, `POST /bloques`, `PUT /bloques/{id}`, `DELETE /bloques/{id}` |
-| Recursos físicos | `GET /recursos-fisicos`, `GET /recursos-fisicos/{id}`, `POST /recursos-fisicos`, `PUT /recursos-fisicos/{id}`, `DELETE /recursos-fisicos/{id}` |
-| Solicitudes | `GET /solicitudes-consultas` (público), `GET /solicitudes-consultas/{id}`, `POST /solicitudes-consultas`, `PUT /solicitudes-consultas/{id}`, `PATCH /solicitudes-consultas/{id}/recurso-fisico`, `PATCH /solicitudes-consultas/{id}/estado`, `PATCH /solicitudes-consultas/{id}/docente` |
+| Recursos fisicos | `GET /recursos-fisicos`, `GET /recursos-fisicos/{id}`, `POST /recursos-fisicos`, `PUT /recursos-fisicos/{id}`, `DELETE /recursos-fisicos/{id}` |
+| Solicitudes | `GET /solicitudes-consultas`, `GET /solicitudes-consultas/{id}`, `POST /solicitudes-consultas`, `PUT /solicitudes-consultas/{id}`, `PATCH /solicitudes-consultas/{id}/recurso-fisico`, `PATCH /solicitudes-consultas/{id}/estado`, `PATCH /solicitudes-consultas/{id}/docente` |
 | Solicitudes (extra) | `GET /solicitudes-consultas/mis-solicitudes`, `GET /solicitudes-consultas/{id}/eventos` |
 | Comentarios | `POST /comentarios`, `GET /comentarios/{id}`, `GET /comentarios/solicitud/{solicitudId}`, `PUT /comentarios/{id}` |
 | Notificaciones | `GET /notificaciones`, `GET /notificaciones/no-leidas/count`, `PATCH /notificaciones/{id}/leer` |
 
-> Públicos: `/auth/*`, `GET /programas` y `GET /solicitudes-consultas` (colección). Todo lo demás requiere JWT, incluido `GET /solicitudes-consultas/{id}`, igual que en el `SecurityConfig` original. A diferencia del original (que permitía el `POST` a nivel de filtro), aquí la creación de solicitudes exige autenticación porque el servicio necesita al estudiante autenticado.
+> Autenticacion: todos los endpoints protegidos exigen JWT (`Authorization: Bearer <JWT>`), salvo los indicados como publicos.
+
+> Roles y permisos:
 >
-> `mis-solicitudes` y `{id}/eventos` ya existían en la capa de servicios del backend original pero no estaban expuestos; aquí se exponen y requieren JWT.
+> - **Publico:** `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /programas`.
+> - **ESTUDIANTE:** `POST /solicitudes-consultas`, `GET /solicitudes-consultas/mis-solicitudes`, `GET /solicitudes-consultas`, `GET /usuarios`, `GET /usuarios/{id}` (propio).
+> - **DOCENTE:** `GET /solicitudes-consultas`, `GET /solicitudes-consultas/{id}`, `GET /solicitudes-consultas/{id}/eventos`, `GET /notificaciones`, `GET /notificaciones/no-leidas/count`, `PATCH /notificaciones/{id}/leer`.
+> - **ADMINISTRADOR:** todo lo anterior y los cambios de catalogos, usuarios y asignaciones (`POST /usuarios`, `PUT /usuarios/{id}`, `DELETE /usuarios/{id}`, `POST /programas`, `PUT /programas/{id}`, `DELETE /programas/{id}`, `PATCH /solicitudes-consultas/{id}/recurso-fisico`, `PATCH /solicitudes-consultas/{id}/docente`).
+>
+> `GET /solicitudes-consultas/{id}` y `GET /solicitudes-consultas/{id}/eventos` solo estan disponibles para el estudiante o el docente participante de la solicitud, o para un administrador.
+>
+> `mis-solicitudes` y `{id}/eventos` ya existian en la capa de servicios del backend original pero no estaban expuestos; aqui se exponen y requieren JWT.
 
 ---
 
 ## 8. Autenticación
 
-- Envía el token en cada petición protegida:
+- Envía el token en cada peticion protegida:
 
   ```http
   Authorization: Bearer <JWT>
@@ -176,7 +206,7 @@ sistemaconsultas-hono/
   ```
 
 - Contraseñas almacenadas con **BCrypt**.
-- Tokens de recuperación de un solo uso con vigencia de **30 minutos**.
+- Tokens de recuperacion de un solo uso con vigencia de **30 minutos`.
 
 ---
 
@@ -189,36 +219,36 @@ Todas las respuestas de error conservan el formato original:
   "timestamp": "2026-07-29T14:00:00",
   "status": 400,
   "error": "Bad Request",
-  "message": "Error de validació.",
+  "message": "Error de validacion.",
   "errors": {
     "correo": "El correo es obligatorio"
   }
 }
 ```
 
-Se implementa con un middleware global `app.onError` que traduce las excepciones de dominio y los errores de validación de Zod.
+Se implementa con un middleware global `app.onError` que traduce las excepciones de dominio y los errores de validacion de Zod.
 
 ---
 
 ## 10. Reglas de negocio conservadas
 
-- Eliminación lógica (`activo`) en usuarios, programas, módulos, sedes, bloques y recursos físicos.
-- Unicidad de correo/identificación de usuario, número de consulta y token de recuperación.
+- Eliminacion logica (`activo`) en usuarios, programas, modulos, sedes, bloques y recursos fisicos.
+- Unicidad de correo/identificacion de usuario, numero de consulta y token de recuperacion.
 - `numeroConsulta` con formato `SC-AAAA-NNNNNN`.
 - El estudiante se obtiene del JWT; el docente debe tener rol `DOCENTE`.
-- Transiciones de estado válidas:
+- Transiciones de estado validas:
   - `PENDIENTE → EN_PROCESO | RECHAZADA | CANCELADA`
   - `EN_PROCESO → RESUELTA | CANCELADA`
 - Motivo obligatorio al rechazar/cancelar y al reprogramar fecha/hora.
-- Comentarios solo entre participantes y solo cuando la solicitud está `EN_PROCESO`.
-- Cada acción relevante registra un `EventoSolicitud` y genera notificaciones.
-- Correos: el envío se registra en consola (igual que el `EmailServiceImpl` original).
+- Comentarios solo entre participantes y solo cuando la solicitud esta `EN_PROCESO`.
+- Cada accion relevante registra un `EventoSolicitud` y genera notificaciones.
+- Correos: el envio se registra en consola (igual que el `EmailServiceImpl` original).
 
 ---
 
-## 11. Notas sobre Neon / Drizzle
+## 11. Notas sobre PostgreSQL / Drizzle
 
-- El driver `neon-http` no soporta transacciones interactivas. Las operaciones se ejecutan de forma secuencial; si en el futuro se requieren transacciones, se puede cambiar al driver WebSocket de Neon. Como consecuencia, si falla una notificación o un evento después de guardar un cambio, no hay rollback automático. Cuando es posible, las validaciones y autorizaciones se ejecutan antes de escribir.
+- El driver `pg` permite transacciones con pool y funciona con cualquier proveedor PostgreSQL. Las operaciones secuenciales se mantienen igual que con el driver anterior.
 - Los timestamps se almacenan como `timestamp` sin zona horaria y se serializan en formato ISO (`YYYY-MM-DDTHH:mm:ss`) para mantener el contrato original. Se usa la hora local del servidor (`America/Bogota`), igual que `LocalDateTime.now()` en el backend original.
 - Las migraciones generadas se versionan en `drizzle/`.
 
@@ -226,18 +256,40 @@ Se implementa con un middleware global `app.onError` que traduce las excepciones
 
 ## 12. Diferencias intencionales con el backend original
 
-- **Autenticación de solicitudes:** `POST /solicitudes-consultas` (y las subrutas `PUT`/`PATCH`) exigen JWT. En el original la colección estaba en `permitAll` y una llamada anónima terminaba en error interno; aquí responde `401` con el formato de error del proyecto.
-- **Validación uniforme:** se aplican los esquemas Zod a todos los endpoints, incluidos `forgot-password`, `reset-password` y las solicitudes, donde el original no tenía `@Valid`. Los mensajes se tomaron de las anotaciones originales; donde el original no validaba, se añadió una validación coherente.
-- **Respuestas 401:** token ausente o inválido responde `401` JSON uniforme en lugar del entry point por defecto de Spring Security.
+- **Autenticacion de solicitudes:** `POST /solicitudes-consultas` (y las subrutas `PUT`/`PATCH`) exigen JWT. En el original la coleccion estaba en `permitAll` y una llamada anonima terminaba en error interno; aqui responde `401` con el formato de error del proyecto.
+- **Registro publico:** el `POST /auth/register` solo crea usuarios con rol `ESTUDIANTE`. El rol `DOCENTE` o `ADMINISTRADOR` se asigna unicamente via `POST /usuarios` (requiere rol `ADMINISTRADOR`).
+- **RBAC:** los cambios sobre catalogos (`/programas`, `/modulos`, `/sedes`, `/bloques`, `/recursos-fisicos`), usuarios (`/usuarios`) y asignaciones de recursos (`PATCH /solicitudes-consultas/{id}/recurso-fisico`) y reasignacion de docente (`PATCH /solicitudes-consultas/{id}/docente`) estan restringidos a `ADMINISTRADOR`.
+- **Listados y detalle de solicitudes:** `GET /solicitudes-consultas` exige autenticacion y solo devuelve solicitudes del usuario (o todas, para administrador/docente); los demas usuarios reciben `403`. El detalle y los eventos de una solicitud solo se pueden consultar por el participante o un administrador.
+- **Validacion uniforme:** se aplican los esquemas Zod a todos los endpoints, incluidos `forgot-password`, `reset-password` y las solicitudes, donde el original no tenia `@Valid`. Los mensajes se tomaron de las anotaciones originales; donde el original no validaba, se anadio una validacion coherente.
+- **Respuestas 401:** token ausente o invalido responde `401` JSON uniforme en lugar del entry point por defecto de Spring Security.
 - **Endpoints extra:** `GET /` (texto de salud), `GET /solicitudes-consultas/mis-solicitudes` y `GET /solicitudes-consultas/{id}/eventos`.
-- **CORS:** se refleja el `Origin` y, en preflight, el método y las cabeceras solicitadas, manteniendo `allowCredentials`. No se envían `Access-Control-Max-Age` ni `Access-Control-Expose-Headers`, igual que la configuración original.
-- **Timestamps de error:** se emiten con precisión de segundos (`YYYY-MM-DDTHH:mm:ss`).
+- **CORS:** se refleja el `Origin` y, en preflight, el metodo y las cabeceras solicitadas, manteniendo `allowCredentials`. No se envian `Access-Control-Max-Age` ni `Access-Control-Expose-Headers`, igual que la configuracion original.
+- **Timestamps de error:** se emiten con precision de segundos (`YYYY-MM-DDTHH:mm:ss`).
 
 ---
 
-## 13. Git
+## 13. Despliegue en Vercel (plan Hobby, gratuito)
 
-El repositorio se inicializó con rama `main` y remoto:
+El backend se puede desplegar en **Vercel** con el plan **Hobby** (gratuito) sin cambios en las rutas:
+
+- La entrypoint `src/index.ts` exporta la app por defecto, que es lo que Vercel detecta automaticamente para proyectos Hono.
+- Las variables de entorno se configuran en el dashboard de Vercel (o via `vercel.json`):
+
+  - `DATABASE_URL`
+  - `JWT_SECRET`
+  - `JWT_EXPIRATION_MINUTES`
+  - `CORS_ORIGIN`
+  - `PG_POOL_MAX`
+
+- Las migraciones y el seed se ejecutan desde la maquina local (`npm run db:migrate`, `npm run db:seed`), nunca dentro de la funcion.
+
+Notas del plan Hobby: las funciones usan **Fluid compute** con hasta **300 s** de duracion y **1 vCPU**, por lo que el hashing con BCrypt (aprox. 90 ms) y las consultas a PostgreSQL son viables dentro de los limites. Las funciones duermen cuando no hay trafico y hay cold starts moderados.
+
+---
+
+## 14. Git
+
+El repositorio se inicializo con rama `main` y remoto:
 
 ```bash
 git remote add origin https://github.com/davicq17/SistemaConsultas-Backend.git

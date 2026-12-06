@@ -4,7 +4,7 @@ import {
   PRIORIDADES_SOLICITUD,
   ROLES,
   TIPOS_RECURSO_FISICO,
-} from '../types/enums';
+} from '../types/enums.js';
 
 function requiredText(requiredMessage: string, max?: number, maxMessage?: string) {
   let schema = z.string({
@@ -114,7 +114,7 @@ export const resetPasswordSchema = z.object({
 
 /* ============================ USUARIO ============================ */
 
-export const registroUsuarioSchema = z.object({
+const registroBaseSchema = z.object({
   identificacion: requiredText(
     'La identificación es obligatoria',
     20,
@@ -135,6 +135,11 @@ export const registroUsuarioSchema = z.object({
     .min(1, 'La contraseña es obligatoria')
     .min(8, 'La contraseña debe tener entre 8 y 100 caracteres')
     .max(100, 'La contraseña debe tener entre 8 y 100 caracteres'),
+});
+
+export const registroPublicoSchema = registroBaseSchema;
+
+export const registroUsuarioSchema = registroBaseSchema.extend({
   rol: requiredEnum(ROLES, 'El rol es obligatorio', 'El rol no es válido'),
   programaId: idNumber.optional().nullable(),
 });
@@ -327,6 +332,7 @@ export type LoginRequest = z.infer<typeof loginSchema>;
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordSchema>;
 export type RegistroUsuarioRequest = z.infer<typeof registroUsuarioSchema>;
+export type RegistroPublicoRequest = Omit<RegistroUsuarioRequest, 'rol'>;
 export type UpdateUsuarioRequest = z.infer<typeof updateUsuarioSchema>;
 export type RegistroProgramaRequest = z.infer<typeof registroProgramaSchema>;
 export type UpdateProgramaRequest = z.infer<typeof updateProgramaSchema>;

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { passwordResetTokens } from '../db/schema';
+import { db } from '../db/index.js';
+import { passwordResetTokens } from '../db/schema.js';
 
 export const passwordResetTokenRepository = {
   async findByToken(token: string) {

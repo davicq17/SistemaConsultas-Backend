@@ -1,12 +1,12 @@
-import type { UsuarioRow } from '../db/schema';
-import type { RegistroComentarioRequest, UpdateComentarioRequest } from '../dto';
-import { toComentarioResponse, type SolicitudExpandida } from '../mappers';
-import { comentarioRepository } from '../repositories/comentario.repository';
-import { solicitudRepository } from '../repositories/solicitud.repository';
-import { nowTimestamp } from '../utils/date';
-import { BadRequestError, NotFoundError } from '../utils/http-error';
-import { eventoService } from './evento.service';
-import { notificacionService } from './notificacion.service';
+import type { UsuarioRow } from '../db/schema.js';
+import type { RegistroComentarioRequest, UpdateComentarioRequest } from '../dto/index.js';
+import { toComentarioResponse, type SolicitudExpandida } from '../mappers/index.js';
+import { comentarioRepository } from '../repositories/comentario.repository.js';
+import { solicitudRepository } from '../repositories/solicitud.repository.js';
+import { nowTimestamp } from '../utils/date.js';
+import { BadRequestError, NotFoundError } from '../utils/http-error.js';
+import { eventoService } from './evento.service.js';
+import { notificacionService } from './notificacion.service.js';
 
 async function obtenerSolicitud(id: number): Promise<SolicitudExpandida> {
   const solicitud = await solicitudRepository.findById(id);

@@ -18,7 +18,7 @@ import {
   TIPOS_EVENTO,
   TIPOS_NOTIFICACION,
   TIPOS_RECURSO_FISICO,
-} from '../types/enums';
+} from '../types/enums.js';
 
 export const rolEnum = pgEnum('rol', [...ROLES]);
 export const estadoSolicitudEnum = pgEnum('estado_solicitud', [...ESTADOS_SOLICITUD]);
@@ -162,7 +162,7 @@ export const eventosSolicitud = pgTable(
       .notNull()
       .references(() => usuarios.id),
     tipoEvento: tipoEventoEnum('tipo_evento').notNull(),
-    descripcion: varchar('descripcion', { length: 255 }).notNull().default(''),
+    descripcion: text('descripcion').notNull().default(''),
     fechaEvento: timestamp('fecha_evento', { withTimezone: false, mode: 'string' })
       .notNull()
       .defaultNow(),
@@ -188,7 +188,7 @@ export const notificaciones = pgTable(
       .references(() => solicitudesConsultas.id),
     tipo: tipoNotificacionEnum('tipo').notNull(),
     titulo: varchar('titulo', { length: 255 }).notNull(),
-    mensaje: varchar('mensaje', { length: 255 }).notNull(),
+    mensaje: text('mensaje').notNull(),
     leida: boolean('leida').notNull(),
     fechaCreacion: timestamp('fecha_creacion', { withTimezone: false, mode: 'string' })
       .notNull()

@@ -1,12 +1,12 @@
 import { and, eq } from 'drizzle-orm';
-import { db } from '../db';
+import { db } from '../db/index.js';
 import {
   bloques,
   modulos,
   programasAcademicos,
   recursosFisicos,
   sedes,
-} from '../db/schema';
+} from '../db/schema.js';
 
 export const programaRepository = {
   findAllActivo() {
